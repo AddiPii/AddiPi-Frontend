@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { formatDateTimeSafe, formatDuration } from '../utils/formatters';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import StallAlertBanner from '../components/StallAlertBanner';
 
 interface ApiError {
   response?: {
@@ -382,11 +383,20 @@ export default function PrintControlPage() {
                 <div className="flex-1 min-w-0">
                   <h2 className="text-xl font-bold text-foreground truncate">{displayJob.originalFileName}</h2>
                   <p className="text-sm text-muted-foreground mt-1">{displayJob.userEmail}</p>
-                  <span className={`inline-flex mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusStyle(displayJob.status)}`}>
-                    {statusLabels[displayJob.status] || displayJob.status}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusStyle(displayJob.status)}`}>
+                      {statusLabels[displayJob.status] || displayJob.status}
+                    </span>
+                    {displayJob.status === 'printing' && displayJob.isStalled && (
+                      <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border bg-amber-500/15 text-amber-500 border-amber-500/30">
+                        {t('stallAlert.badge')}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
+
+              <StallAlertBanner job={displayJob} />
 
               {/* Progress Section */}
               {isCurrentlyPrinting && displayJob.progress !== undefined && (

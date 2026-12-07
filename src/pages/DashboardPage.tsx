@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Job, UserStats } from '../types';
 import toast from 'react-hot-toast';
 import { formatDateSafe, formatDateTimeSafe } from '../utils/formatters';
+import StallAlertBanner from '../components/StallAlertBanner';
 
 interface ApiError {
   response?: {
@@ -213,6 +214,8 @@ export default function DashboardPage() {
                 <span>{t('home.timeRemaining')}: {Math.round(currentJob.printTimeLeft / 60)} {t('home.min')}</span>
               </div>
             )}
+
+            <StallAlertBanner job={currentJob} compact />
             
             <div className="flex gap-3 pt-2">
               <button

@@ -6,6 +6,7 @@ import { useStore } from '../store/useStore';
 import { api } from '../services/api';
 import type { Job } from '../types';
 import { formatDateSafe, formatDateTimeSafe } from '../utils/formatters';
+import StallAlertBanner from '../components/StallAlertBanner';
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -222,6 +223,8 @@ export default function HomePage() {
                   <span>{t('home.timeRemaining')}: {Math.round(currentJob.printTimeLeft / 60)} {t('home.min')}</span>
                 </div>
               )}
+
+              <StallAlertBanner job={currentJob} compact />
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-8 text-center">
