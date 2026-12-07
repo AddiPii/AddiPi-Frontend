@@ -303,5 +303,20 @@
     "confirmReadyError": "Failed to confirm printer readiness.",
     "waitingSince": "Waiting since",
     "delayedAt": "Delayed at"
+  },
+  "stallAlert": {
+    "badge": "Needs attention",
+    "title": "Print progress stall detected",
+    "stalledFor": "No progress change for ~{{minutes}} min",
+    "nozzle": "Nozzle",
+    "bed": "Bed",
+    "reasons": {
+      "nozzle_cooled_bed_hot": "Likely filament runout or pause on the printer LCD screen (nozzle cooled down while bed stays heated). Check filament and printer panel.",
+      "printer_idle_job_still_printing": "The printer finished working (ready state), but the job was not closed. Check the print on the bed.",
+      "printer_paused": "The print is paused in OctoPrint. Check the printer or OctoPrint panel to resume it.",
+      "printer_error_or_offline": "OctoPrint reports an error or lost connection to the printer. Check printer power and USB cable.",
+      "agent_unreachable": "Lost connection to the Raspberry Pi agent — no progress updates or response from the device.",
+      "progress_stalled": "Print progress has not changed for over 15 minutes despite active printing state. Check the camera feed or printer."
+    }
   }
 }

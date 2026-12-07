@@ -303,5 +303,20 @@
     "confirmReadyError": "Nie udało się potwierdzić gotowości drukarki.",
     "waitingSince": "Oczekuje od",
     "delayedAt": "Opóźniono dnia"
+  },
+  "stallAlert": {
+    "badge": "Wymaga uwagi",
+    "title": "Wykryto zatrzymanie postępu druku",
+    "stalledFor": "Brak zmiany postępu od ok. {{minutes}} min",
+    "nozzle": "Dysza",
+    "bed": "Stół",
+    "reasons": {
+      "nozzle_cooled_bed_hot": "Prawdopodobnie koniec filamentu lub pauza na ekranie LCD drukarki (dysza wystygła, a stół nadal grzeje). Sprawdź filament i panel drukarki.",
+      "printer_idle_job_still_printing": "Drukarka zakończyła pracę (stan gotowości), ale zadanie nie zostało zamknięte. Sprawdź wydruk na stole.",
+      "printer_paused": "Wydruk jest wstrzymany w OctoPrincie. Sprawdź drukarkę lub panel OctoPrint, aby go wznowić.",
+      "printer_error_or_offline": "OctoPrint zgłasza błąd lub brak połączenia z drukarką. Sprawdź zasilanie i przewód USB drukarki.",
+      "agent_unreachable": "Utracono połączenie z agentem na Raspberry Pi — brak aktualizacji postępu i odpowiedzi z urządzenia.",
+      "progress_stalled": "Postęp wydruku nie zmienił się od ponad 15 minut mimo aktywnego stanu drukowania. Sprawdź podgląd kamery lub drukarkę."
+    }
   }
 }
