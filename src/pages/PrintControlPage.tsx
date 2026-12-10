@@ -9,6 +9,7 @@ import { formatDateTimeSafe, formatDuration } from '../utils/formatters';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import StallAlertBanner from '../components/StallAlertBanner';
+import LightToggleButton from '../components/LightToggleButton';
 
 interface ApiError {
   response?: {
@@ -241,11 +242,14 @@ export default function PrintControlPage() {
                 <p className="text-sm text-muted-foreground">{t('printControl.realTimeImage')}</p>
               </div>
             </div>
-            <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-              cameraUrl && !cameraError ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
-            }`}>
-              {cameraUrl && !cameraError ? t('printControl.online') : t('printControl.offline')}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <LightToggleButton />
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                cameraUrl && !cameraError ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
+              }`}>
+                {cameraUrl && !cameraError ? t('printControl.online') : t('printControl.offline')}
+              </span>
+            </div>
           </div>
           
           <div className="p-6">
@@ -449,11 +453,14 @@ export default function PrintControlPage() {
                 </div>
                 <h3 className="font-semibold text-foreground">{t('printControl.cameraPreview')}</h3>
               </div>
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                cameraUrl ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
-              }`}>
-                {cameraUrl ? t('printControl.online') : t('printControl.offline')}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <LightToggleButton />
+                <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                  cameraUrl ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
+                }`}>
+                  {cameraUrl ? t('printControl.online') : t('printControl.offline')}
+                </span>
+              </div>
             </div>
             <div className="aspect-video bg-secondary flex items-center justify-center">
               {cameraUrl && !cameraError ? (

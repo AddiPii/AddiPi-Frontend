@@ -7,6 +7,7 @@ import { api } from '../services/api';
 import type { Job } from '../types';
 import { formatDateSafe, formatDateTimeSafe } from '../utils/formatters';
 import StallAlertBanner from '../components/StallAlertBanner';
+import LightToggleButton from '../components/LightToggleButton';
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -112,11 +113,12 @@ export default function HomePage() {
         
         <div className="relative flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary border border-border">
                 <div className={`w-2 h-2 rounded-full ${statusIndicator.color} ${statusIndicator.pulse ? 'animate-pulse' : ''}`} />
                 <span className="text-sm font-medium text-foreground">{statusIndicator.text}</span>
               </div>
+              <LightToggleButton compact />
             </div>
             
             <h1 className="text-4xl lg:text-5xl font-bold text-foreground tracking-tight text-balance">
