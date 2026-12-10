@@ -318,5 +318,14 @@
       "agent_unreachable": "Lost connection to the Raspberry Pi agent — no progress updates or response from the device.",
       "progress_stalled": "Print progress has not changed for over 15 minutes despite active printing state. Check the camera feed or printer."
     }
+  },
+  "lightControl": {
+    "on": "Light: ON",
+    "off": "Light: OFF",
+    "turnOn": "Click to turn on preview light",
+    "turnOff": "Click to turn off preview light",
+    "turnedOn": "Light turned on",
+    "turnedOff": "Light turned off",
+    "error": "Failed to toggle light"
   }
 }

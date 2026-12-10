@@ -318,5 +318,14 @@
       "agent_unreachable": "Utracono połączenie z agentem na Raspberry Pi — brak aktualizacji postępu i odpowiedzi z urządzenia.",
       "progress_stalled": "Postęp wydruku nie zmienił się od ponad 15 minut mimo aktywnego stanu drukowania. Sprawdź podgląd kamery lub drukarkę."
     }
+  },
+  "lightControl": {
+    "on": "Lampka: WŁ.",
+    "off": "Lampka: WYŁ.",
+    "turnOn": "Kliknij, aby włączyć lampkę podglądu",
+    "turnOff": "Kliknij, aby wyłączyć lampkę podglądu",
+    "turnedOn": "Lampka została włączona",
+    "turnedOff": "Lampka została wyłączona",
+    "error": "Nie udało się przełączyć lampki"
   }
 }
