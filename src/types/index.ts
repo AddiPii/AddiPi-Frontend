@@ -58,6 +58,8 @@ export interface Job {
   stalledAt?: string;
   stallReason?: StallReasonCode;
   stallDetails?: StallDetails;
+  completionEmailSentAt?: string;
+  failureEmailSentAt?: string;
 }
 
 export interface PrinterStatus {
@@ -65,6 +67,7 @@ export interface PrinterStatus {
   printerState: 'Operational' | 'idle' | 'printing' | 'offline';
   progress?: number;
   isPrinting?: boolean;
+  lightOn?: boolean;
   currentJobId?: string;
   currentFileId?:string;
   currentJob?: string;
@@ -72,6 +75,13 @@ export interface PrinterStatus {
     nozzle: number;
     bed: number;
   };
+}
+
+export interface PrinterLightResponse {
+  deviceId: string;
+  status?: string;
+  lightOn: boolean;
+  gpioAvailable?: boolean;
 }
 
 export interface Metrics {
