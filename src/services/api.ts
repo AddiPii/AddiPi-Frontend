@@ -191,6 +191,16 @@ class ApiClient {
     });
   }
 
+  async setPrinterLight(enabled?: boolean, deviceId?: string) {
+    const body = typeof enabled === 'boolean'
+      ? { enabled, deviceId }
+      : { action: 'toggle', deviceId };
+    return this.printerClient.post<{ deviceId: string; lightOn: boolean; gpioAvailable?: boolean }>(
+      '/printer/light',
+      body
+    );
+  }
+
   async getMetrics() {
     return this.printerClient.get<Metrics>('/printer/metrics');
   }
