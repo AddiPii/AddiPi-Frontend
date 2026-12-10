@@ -26,6 +26,7 @@ interface AppState {
   restoreSession: () => Promise<boolean>;
   fetchCurrentUser: () => Promise<void>;
   fetchPrinterStatus: () => Promise<void>;
+  togglePrinterLight: (enabled?: boolean) => Promise<boolean>;
   fetchMetrics: () => Promise<void>;
   fetchCurrentJob: () => Promise<void>;
   setUser: (user: User | null) => void;
@@ -114,6 +115,23 @@ export const useStore = create<AppState>()(
         } catch (error) {
           console.error('Failed to fetch printer status:', error);
         }
+      },
+
+      togglePrinterLight: async (enabled?: boolean) => {
+        const { data } = await api.setPrinterLight(enabled);
+        const current = get().printerStatus;
+        if (current) {
+          set({ printerStatus: { ...current, lightOn: Boolean(data.lightOn) } });
+        } else {
+          set({
+            printerStatus: {
+              deviceId: data.deviceId || 'raspberry-pi-mkt-01',
+              printerState: 'Operational',
+              lightOn: Boolean(data.lightOn),
+            },
+          });
+        }
+        return Boolean(data.lightOn);
       },
 
       fetchMetrics: async () => {
