@@ -50,8 +50,11 @@ AddiPi Frontend is a modern web application built with React + TypeScript that s
 
 ### For Users:
 - **Registration and Login** - secure authentication system with email verification
-- **G-code File Upload** - uploading files for printing
-- **Job Management** - viewing, canceling, and monitoring own jobs
+- **G-code File Upload** - uploading files and optional scheduling for printing
+- **Job Management & Readiness Confirmation** - viewing, confirming clean bed readiness (`waiting_for_printer_ready`), retrying, canceling, and monitoring own jobs
+- **Live Print Control & Camera Preview** - live camera feed, bed/nozzle temperatures, and remote GPIO preview LED light toggle (`LightToggleButton`)
+- **One-Click Printer Connection** - contextual `PrinterConnectButton` (shown only when the printer is not connected in OctoPrint) to establish serial connection directly from the UI
+- **Print Stall Alerts** - real-time `StallAlertBanner` diagnostics for filament runout, paused prints, or connection drops
 - **Dashboard** - current printer state and job queue view
 - **User Profile** - editing personal information
 - **Real-time Status** - tracking print progress with 5-second updates
@@ -63,10 +66,10 @@ AddiPi Frontend is a modern web application built with React + TypeScript that s
 
 ### For Administrators:
 - **Admin Panel** - comprehensive view of all jobs and users
-- **User Management** - viewing, editing, and deleting accounts
-- **Queue Management** - control over all print jobs
+- **User Management** - viewing, verifying, role switching, and deleting accounts
+- **Queue Management** - control over all print jobs (confirm readiness, cancel, retry, delete)
 - **Global Statistics** - system and performance metrics
-- **Printer Control** - managing status and jobs
+- **Printer Control** - managing printer connection, lighting, status, and jobs
 
 ## 🛠 Technologies
 
@@ -204,37 +207,46 @@ npx tsc --noEmit
 AddiPi-Frontend/
 ├── public/                      # Static files
 ├── src/
-│   ├── assets/                  # Assets (images, fonts)
 │   ├── components/              # Reusable components
-│   │   ├── Card.tsx            # Card component
-│   │   ├── ConfirmDialog.tsx   # Confirmation modal
-│   │   ├── ConnectionStatus.tsx # Connection indicator
-│   │   ├── EmptyState.tsx      # Empty list state
-│   │   ├── ErrorBoundary.tsx   # React error handler
-│   │   ├── Layout.tsx          # Main layout with navigation
-│   │   ├── LoadingSpinner.tsx  # Loading indicator
-│   │   ├── ProgressBar.tsx     # Progress bar
-│   │   └── StatusBadge.tsx     # Job status badge
+│   │   ├── Card.tsx               # Card component
+│   │   ├── ConfirmDialog.tsx      # Confirmation modal
+│   │   ├── ConnectionStatus.tsx   # Browser network status indicator
+│   │   ├── EmptyState.tsx         # Empty list state
+│   │   ├── ErrorBoundary.tsx      # React error handler
+│   │   ├── LanguageToggle.tsx     # PL / EN language switcher
+│   │   ├── Layout.tsx             # Main layout with navigation & footer
+│   │   ├── LightToggleButton.tsx  # GPIO camera preview LED toggle
+│   │   ├── LoadingSpinner.tsx     # Loading indicator
+│   │   ├── PrinterConnectButton.tsx # Contextual OctoPrint connect action
+│   │   ├── ProgressBar.tsx        # Progress bar
+│   │   ├── StallAlertBanner.tsx   # Print stall diagnostic alert banner
+│   │   ├── StatusBadge.tsx        # Job status badge
+│   │   └── ThemeToggle.tsx        # Dark / Light mode switcher
 │   ├── hooks/                   # Custom React hooks
-│   │   ├── useDebounce.ts      # Debouncing hook
-│   │   └── usePolling.ts       # Data polling hook
+│   │   ├── useDebounce.ts         # Debouncing hook
+│   │   └── usePolling.ts          # Data polling hook
+│   ├── i18n/                    # Internationalization (PL / EN)
+│   │   ├── config.ts              # i18next setup
+│   │   └── locales/               # pl.json & en.json dictionaries
 │   ├── pages/                   # Page components
-│   │   ├── AdminDashboard.tsx  # Admin panel
-│   │   ├── DashboardPage.tsx   # User dashboard
-│   │   ├── HomePage.tsx        # Home page
-│   │   ├── LoginPage.tsx       # Login page
-│   │   ├── ProfilePage.tsx     # User profile
-│   │   ├── RegisterPage.tsx    # Registration
-│   │   ├── UploadPage.tsx      # File upload
-│   │   └── VerifyEmailPage.tsx # Email verification
+│   │   ├── AdminDashboard.tsx     # Admin panel
+│   │   ├── DashboardPage.tsx      # User dashboard
+│   │   ├── HomePage.tsx           # Home page
+│   │   ├── LoginPage.tsx          # Login page
+│   │   ├── PrintControlPage.tsx   # Live print monitoring, camera & controls
+│   │   ├── ProfilePage.tsx        # User profile
+│   │   ├── RegisterPage.tsx       # Registration
+│   │   ├── UploadPage.tsx         # File upload & scheduling
+│   │   ├── VerifyEmailInfoPage.tsx # Post-registration verification info
+│   │   └── VerifyEmailPage.tsx    # Email verification
 │   ├── services/                # Services and API
-│   │   └── api.ts              # API client for all microservices
+│   │   └── api.ts                 # API client for all microservices
 │   ├── store/                   # Global state management
-│   │   └── useStore.ts         # Zustand store
+│   │   └── useStore.ts            # Zustand store
 │   ├── types/                   # TypeScript type definitions
-│   │   └── index.ts            # Application data types
+│   │   └── index.ts               # Application data types
 │   ├── utils/                   # Utility functions
-│   │   └── formatters.ts       # Data formatting
+│   │   └── formatters.ts          # Data formatting
 │   ├── App.tsx                  # Main application component
 │   ├── App.css                  # Global styles
 │   ├── main.tsx                 # Application entry point
@@ -287,7 +299,7 @@ The application communicates with 4 microservices:
 - `POST /auth/login` - login
 - `POST /auth/logout` - logout
 - `PATCH /auth/refresh` - token refresh
-- `GET /auth/verify-email` - email verification
+- `POST /auth/verify-email` - email verification
 - `POST /auth/resend-verification` - resend verification
 
 #### 2. User Service (port 3002)
@@ -295,23 +307,28 @@ The application communicates with 4 microservices:
 - `PATCH /users/me` - update profile
 - `GET /users/me/jobs` - user jobs
 - `GET /users/me/stats` - user statistics
+- `GET /users/jobs/upcomming` & `GET /users/jobs/recent-completed` - public queue/history summaries
 
 #### 3. Printer Service (port 3050)
-- `GET /printer/status` - printer status
+- `GET /printer/status` - live printer status, connection state, light state, and temperatures
+- `POST /printer/light` - toggle/set GPIO camera preview LED light
+- `POST /printer/connect` - force OctoPrint serial connection to the 3D printer
 - `GET /printer/metrics` - system metrics
-- `GET /printer/current-job` - current job
-- `GET /admin/jobs` - all jobs (admin)
-- `PATCH /admin/jobs/:id/cancel` - cancel job (admin)
+- `GET /printer/jobs` & `GET /printer/jobs/:jobId` & `GET /printer/jobs/:jobId/progress` - job list, details, and live progress
+- `POST /printer/jobs/:jobId/confirm-ready` - confirm clean bed readiness and start printing
+- `POST /printer/jobs/:jobId/cancel` - cancel job
+- `POST /printer/jobs/:jobId/retry` - retry failed/cancelled job
+- `DELETE /printer/jobs/:jobId` - delete job (admin)
 
 #### 4. Files Service (port 5000)
-- `POST /files/upload` - G-code file upload
-- `POST /files/schedule` - schedule printing
+- `POST /files/upload` - G-code file upload (with optional `scheduledAt`)
+- `GET /files/recent` - list recently uploaded files
 
 ### Authorization
 
 JWT (JSON Web Tokens) system:
-- **Access Token** - short-term token (stored in localStorage)
-- **Refresh Token** - long-term token for refreshing
+- **Access Token** - short-term token
+- **Refresh Token** - HTTP-only cookie / refresh session endpoint
 
 Automatic token refresh in Axios interceptors:
 
@@ -319,11 +336,10 @@ Automatic token refresh in Axios interceptors:
 client.interceptors.response.use(
   response => response,
   async (error: AxiosError) => {
-    if (error.response?.status === 401) {
-      // Automatic token refresh
-      const refreshToken = localStorage.getItem('refreshToken');
-      const { data } = await this.authClient.patch('/auth/refresh', { refreshToken });
-      // Retry original request
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+      originalRequest._retry = true;
+      const { data } = await this.refreshSession();
+      // Retry original request with refreshed accessToken
     }
   }
 );
@@ -346,13 +362,23 @@ Main application layout with:
 Universal container for displaying content.
 
 #### ConfirmDialog.tsx
-Dialog modal for confirming actions (e.g., delete, cancel).
+Dialog modal for confirming actions (e.g., printer readiness confirmation, delete, cancel).
 
 #### ConnectionStatus.tsx
-Printer connection status indicator:
-- 🟢 **Idle** - printer ready
-- 🟡 **Printing** - printing
-- 🔴 **Offline** - no connection
+Browser network connectivity toast indicator when internet access drops or recovers.
+
+#### LightToggleButton.tsx
+Remote GPIO camera preview LED light switch:
+- Displays current light state (`ON` / `OFF`) synced with `printerStatus.lightOn`
+- Allows authenticated users to toggle the preview lamp from `HomePage` and `PrintControlPage`
+
+#### PrinterConnectButton.tsx
+Contextual OctoPrint ↔ printer connection trigger:
+- Rendered **only** when printer status is loaded and the printer is not currently connected (`!isPrinterConnected(printerStatus)`)
+- Calls `POST /printer/connect` with loading feedback and localized toast notifications (PL/EN), automatically hiding once connected
+
+#### StallAlertBanner.tsx
+Diagnostic warning banner displayed on active print jobs when `printStallMonitor` detects a stall (e.g. filament runout / cooled nozzle with hot bed, paused print, lost serial connection, or stalled progress), including nozzle/bed temperatures and stall duration.
 
 #### EmptyState.tsx
 Component displayed when there's no data to show.
@@ -370,6 +396,8 @@ Progress bar with percentage and status.
 Badge with colored job status indicator:
 - `scheduled` 🔵 - scheduled
 - `pending` 🟡 - pending
+- `waiting_for_printer_ready` 🟠 - waiting for clean bed / readiness confirmation
+- `delayed` 🟠 - delayed
 - `printing` 🟣 - printing
 - `completed` 🟢 - completed
 - `failed` 🔴 - failed
@@ -402,13 +430,14 @@ Application uses React Router v6 with the following routes:
 
 | Path | Component | Access | Description |
 |------|-----------|--------|-------------|
-| `/` | HomePage | Public | Welcome page |
+| `/` | HomePage | Public | Welcome page, live status, light & connect controls |
 | `/login` | LoginPage | Public | Login |
 | `/register` | RegisterPage | Public | Registration |
 | `/verify-email` | VerifyEmailPage | Public | Email verification |
 | `/verify-email-info` | VerifyEmailInfoPage | Public | Email verification info |
 | `/dashboard` | DashboardPage | Protected | User dashboard |
-| `/upload` | UploadPage | Protected | File upload |
+| `/upload` | UploadPage | Protected | File upload & print scheduling |
+| `/print` | PrintControlPage | Protected | Live print control, camera preview, temperatures & readiness confirmation |
 | `/profile` | ProfilePage | Protected | User profile |
 | `/admin` | AdminDashboard | Admin | Admin panel |
 
@@ -444,21 +473,33 @@ interface AppState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  
+  accessToken: string | null;
+
   // Printer
   printerStatus: PrinterStatus | null;
+  printerStatusLoaded: boolean;
   metrics: Metrics | null;
   currentJob: Job | null;
-  
+
+  // Theme & Language
+  theme: 'light' | 'dark';
+  language: 'pl' | 'en';
+
   // Actions
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
+  restoreSession: () => Promise<boolean>;
   fetchCurrentUser: () => Promise<void>;
   fetchPrinterStatus: () => Promise<void>;
+  togglePrinterLight: (enabled?: boolean) => Promise<boolean>;
+  connectPrinter: () => Promise<PrinterConnectResponse>;
   fetchMetrics: () => Promise<void>;
   fetchCurrentJob: () => Promise<void>;
   setUser: (user: User | null) => void;
+  setTheme: (theme: 'light' | 'dark') => void;
+  toggleTheme: () => void;
+  setLanguage: (language: 'pl' | 'en') => void;
 }
 ```
 
@@ -759,8 +800,11 @@ AddiPi Frontend to nowoczesna aplikacja webowa napisana w React + TypeScript, kt
 
 ### Dla użytkowników:
 - **Rejestracja i logowanie** - bezpieczny system uwierzytelniania z weryfikacją email
-- **Upload plików G-code** - przesyłanie plików do drukowania
-- **Zarządzanie zadaniami** - przeglądanie, anulowanie i monitorowanie własnych zadań
+- **Upload plików G-code** - przesyłanie plików do druku z opcjonalnym planowaniem terminu
+- **Zarządzanie zadaniami i potwierdzanie gotowości** - przeglądanie, potwierdzanie czystego stołu przed drukiem (`waiting_for_printer_ready`), ponawianie, anulowanie i monitorowanie własnych zadań
+- **Podgląd kamery i sterowanie lampką LED** - transmisja obrazu na żywo, temperatury dyszy i stołu oraz zdalne przełączanie oświetlenia GPIO (`LightToggleButton`)
+- **Ręczne łączenie z drukarką** - kontekstowy przycisk `PrinterConnectButton` (widoczny wyłącznie wtedy, gdy drukarka nie jest połączona w OctoPrincie) umożliwiający nawiązanie połączenia jednym kliknięciem
+- **Alerty zatrzymania druku** - diagnostyczny baner `StallAlertBanner` ostrzegający o końcu filamentu, pauzie lub utracie połączenia podczas wydruku
 - **Dashboard** - widok bieżącego stanu drukarki i kolejki zadań
 - **Profil użytkownika** - edycja danych osobowych
 - **Status w czasie rzeczywistym** - śledzenie postępu drukowania z aktualizacją co 5 sekund
@@ -772,10 +816,10 @@ AddiPi Frontend to nowoczesna aplikacja webowa napisana w React + TypeScript, kt
 
 ### Dla administratorów:
 - **Panel administracyjny** - kompleksowy widok wszystkich zadań i użytkowników
-- **Zarządzanie użytkownikami** - przeglądanie, edycja i usuwanie kont
-- **Zarządzanie kolejką** - kontrola nad wszystkimi zadaniami drukowania
+- **Zarządzanie użytkownikami** - przeglądanie, ręczna weryfikacja, zmiana ról i usuwanie kont
+- **Zarządzanie kolejką** - kontrola nad wszystkimi zadaniami drukowania (potwierdzanie gotowości, anulowanie, ponawianie, usuwanie)
 - **Statystyki globalne** - metryki systemu i wydajności
-- **Kontrola drukarki** - zarządzanie statusem i zadaniami
+- **Kontrola drukarki** - zarządzanie połączeniem, oświetleniem, statusem i zadaniami
 
 ## 🛠 Technologie
 
@@ -913,37 +957,46 @@ npx tsc --noEmit
 AddiPi-Frontend/
 ├── public/                      # Pliki statyczne
 ├── src/
-│   ├── assets/                  # Zasoby (obrazy, czcionki)
 │   ├── components/              # Komponenty wielokrotnego użytku
-│   │   ├── Card.tsx            # Komponent karty
-│   │   ├── ConfirmDialog.tsx   # Modal potwierdzenia
-│   │   ├── ConnectionStatus.tsx # Wskaźnik połączenia
-│   │   ├── EmptyState.tsx      # Pusty stan listy
-│   │   ├── ErrorBoundary.tsx   # Obsługa błędów React
-│   │   ├── Layout.tsx          # Główny layout z nawigacją
-│   │   ├── LoadingSpinner.tsx  # Wskaźnik ładowania
-│   │   ├── ProgressBar.tsx     # Pasek postępu
-│   │   └── StatusBadge.tsx     # Badge statusu zadania
+│   │   ├── Card.tsx               # Komponent karty
+│   │   ├── ConfirmDialog.tsx      # Modal potwierdzenia
+│   │   ├── ConnectionStatus.tsx   # Wskaźnik połączenia z siecią
+│   │   ├── EmptyState.tsx         # Pusty stan listy
+│   │   ├── ErrorBoundary.tsx      # Obsługa błędów React
+│   │   ├── LanguageToggle.tsx     # Przełącznik języka PL / EN
+│   │   ├── Layout.tsx             # Główny layout z nawigacją i stopką
+│   │   ├── LightToggleButton.tsx  # Sterowanie lampką podglądu LED (GPIO)
+│   │   ├── LoadingSpinner.tsx     # Wskaźnik ładowania
+│   │   ├── PrinterConnectButton.tsx # Kontekstowy przycisk łączenia z drukarką
+│   │   ├── ProgressBar.tsx        # Pasek postępu
+│   │   ├── StallAlertBanner.tsx   # Baner diagnostyczny zatrzymania druku
+│   │   ├── StatusBadge.tsx        # Badge statusu zadania
+│   │   └── ThemeToggle.tsx        # Przełącznik motywu Ciemny / Jasny
 │   ├── hooks/                   # Custom React hooks
-│   │   ├── useDebounce.ts      # Hook do debounce'owania
-│   │   └── usePolling.ts       # Hook do pollingu danych
+│   │   ├── useDebounce.ts         # Hook do debounce'owania
+│   │   └── usePolling.ts          # Hook do pollingu danych
+│   ├── i18n/                    # Internacjonalizacja (PL / EN)
+│   │   ├── config.ts              # Konfiguracja i18next
+│   │   └── locales/               # Słowniki pl.json oraz en.json
 │   ├── pages/                   # Komponenty stron
-│   │   ├── AdminDashboard.tsx  # Panel administratora
-│   │   ├── DashboardPage.tsx   # Dashboard użytkownika
-│   │   ├── HomePage.tsx        # Strona główna
-│   │   ├── LoginPage.tsx       # Strona logowania
-│   │   ├── ProfilePage.tsx     # Profil użytkownika
-│   │   ├── RegisterPage.tsx    # Rejestracja
-│   │   ├── UploadPage.tsx      # Upload plików
-│   │   └── VerifyEmailPage.tsx # Weryfikacja email
+│   │   ├── AdminDashboard.tsx     # Panel administratora
+│   │   ├── DashboardPage.tsx      # Dashboard użytkownika
+│   │   ├── HomePage.tsx           # Strona główna
+│   │   ├── LoginPage.tsx          # Strona logowania
+│   │   ├── PrintControlPage.tsx   # Kontrola druku, podgląd kamery i temperatury
+│   │   ├── ProfilePage.tsx        # Profil użytkownika
+│   │   ├── RegisterPage.tsx       # Rejestracja
+│   │   ├── UploadPage.tsx         # Upload plików i harmonogram
+│   │   ├── VerifyEmailInfoPage.tsx # Informacja o weryfikacji email
+│   │   └── VerifyEmailPage.tsx    # Weryfikacja email
 │   ├── services/                # Usługi i API
-│   │   └── api.ts              # Klient API dla wszystkich mikrousług
+│   │   └── api.ts                 # Klient API dla wszystkich mikrousług
 │   ├── store/                   # Zarządzanie stanem globalnym
-│   │   └── useStore.ts         # Zustand store
+│   │   └── useStore.ts            # Zustand store
 │   ├── types/                   # Definicje typów TypeScript
-│   │   └── index.ts            # Typy danych aplikacji
+│   │   └── index.ts               # Typy danych aplikacji
 │   ├── utils/                   # Funkcje pomocnicze
-│   │   └── formatters.ts       # Formatowanie danych
+│   │   └── formatters.ts          # Formatowanie danych
 │   ├── App.tsx                  # Główny komponent aplikacji
 │   ├── App.css                  # Style globalne
 │   ├── main.tsx                 # Punkt wejścia aplikacji
@@ -996,7 +1049,7 @@ Aplikacja komunikuje się z 4 mikrousługami:
 - `POST /auth/login` - logowanie
 - `POST /auth/logout` - wylogowanie
 - `PATCH /auth/refresh` - odświeżanie tokenu
-- `GET /auth/verify-email` - weryfikacja email
+- `POST /auth/verify-email` - weryfikacja email
 - `POST /auth/resend-verification` - ponowne wysłanie weryfikacji
 
 #### 2. User Service (port 3002)
@@ -1004,23 +1057,28 @@ Aplikacja komunikuje się z 4 mikrousługami:
 - `PATCH /users/me` - aktualizacja profilu
 - `GET /users/me/jobs` - zadania użytkownika
 - `GET /users/me/stats` - statystyki użytkownika
+- `GET /users/jobs/upcomming` oraz `GET /users/jobs/recent-completed` - nadchodzące i ostatnio ukończone wydruki
 
 #### 3. Printer Service (port 3050)
-- `GET /printer/status` - status drukarki
+- `GET /printer/status` - bieżący status drukarki, połączenia z OctoPrintem, oświetlenia LED i temperatur
+- `POST /printer/light` - przełączanie/ustawianie lampki podglądu LED (GPIO)
+- `POST /printer/connect` - wymuszenie połączenia szeregowego OctoPrint ↔ drukarka
 - `GET /printer/metrics` - metryki systemu
-- `GET /printer/current-job` - bieżące zadanie
-- `GET /admin/jobs` - wszystkie zadania (admin)
-- `PATCH /admin/jobs/:id/cancel` - anulowanie zadania (admin)
+- `GET /printer/jobs` oraz `GET /printer/jobs/:jobId` i `GET /printer/jobs/:jobId/progress` - lista, szczegóły i postęp zadań
+- `POST /printer/jobs/:jobId/confirm-ready` - potwierdzenie gotowości stołu i uruchomienie druku
+- `POST /printer/jobs/:jobId/cancel` - anulowanie zadania
+- `POST /printer/jobs/:jobId/retry` - ponowienie nieudanego/anulowanego zadania
+- `DELETE /printer/jobs/:jobId` - usunięcie zadania (admin)
 
 #### 4. Files Service (port 5000)
-- `POST /files/upload` - upload pliku G-code
-- `POST /files/schedule` - zaplanowanie drukowania
+- `POST /files/upload` - upload pliku G-code (z opcjonalnym `scheduledAt`)
+- `GET /files/recent` - lista ostatnio przesłanych plików
 
 ### Autoryzacja
 
 System JWT (JSON Web Tokens):
-- **Access Token** - krótkoterminowy token (przechowywany w localStorage)
-- **Refresh Token** - długoterminowy token do odświeżania
+- **Access Token** - krótkoterminowy token
+- **Refresh Token** - ciasteczko HTTP-only / endpoint odświeżania sesji
 
 Automatyczne odświeżanie tokenów w interceptorach Axios:
 
@@ -1028,11 +1086,10 @@ Automatyczne odświeżanie tokenów w interceptorach Axios:
 client.interceptors.response.use(
   response => response,
   async (error: AxiosError) => {
-    if (error.response?.status === 401) {
-      // Automatyczne odświeżanie tokenu
-      const refreshToken = localStorage.getItem('refreshToken');
-      const { data } = await this.authClient.patch('/auth/refresh', { refreshToken });
-      // Retry oryginalnego żądania
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+      originalRequest._retry = true;
+      const { data } = await this.refreshSession();
+      // Ponowienie oryginalnego żądania z nowym accessToken
     }
   }
 );
@@ -1055,13 +1112,23 @@ Główny layout aplikacji z:
 Uniwersalny kontener do wyświetlania zawartości.
 
 #### ConfirmDialog.tsx
-Modal dialogowy do potwierdzania akcji (np. usuwanie, anulowanie).
+Modal dialogowy do potwierdzania akcji (np. potwierdzenie gotowości stołu drukarki, usuwanie, anulowanie).
 
 #### ConnectionStatus.tsx
-Wskaźnik stanu połączenia z drukarką:
-- 🟢 **Idle** - drukarka gotowa
-- 🟡 **Printing** - drukuje
-- 🔴 **Offline** - brak połączenia
+Pływający wskaźnik informujący o utracie i przywróceniu połączenia przeglądarki z internetem.
+
+#### LightToggleButton.tsx
+Przełącznik oświetlenia LED podglądu kamery (GPIO):
+- Prezentuje aktualny stan lampki (`WŁ.` / `WYŁ.`) zsynchronizowany z `printerStatus.lightOn`
+- Pozwala zalogowanym użytkownikom przełączać oświetlenie ze strony głównej (`HomePage`) i panelu kontroli druku (`PrintControlPage`)
+
+#### PrinterConnectButton.tsx
+Kontekstowy przycisk połączenia OctoPrint ↔ drukarka:
+- Renderowany **wyłącznie** po pobraniu statusu, gdy drukarka nie jest aktualnie połączona (`!isPrinterConnected(printerStatus)`)
+- Wywołuje `POST /printer/connect` ze stanem ładowania i przetłumaczonymi powiadomieniami toast (PL/EN), automatycznie znikając po uzyskaniu połączenia
+
+#### StallAlertBanner.tsx
+Baner ostrzegawczy wyświetlany przy aktywnym wydruku, gdy `printStallMonitor` wykryje zatrzymanie postępu (np. koniec filamentu / wystudzona dysza przy gorącym stole, pauza w OctoPrincie, utrata połączenia z drukarką lub brak postępu >15 min), prezentujący powód, czas przestoju i temperatury.
 
 #### EmptyState.tsx
 Komponent wyświetlany gdy brak danych do pokazania.
@@ -1079,6 +1146,8 @@ Pasek postępu z procentami i statusem.
 Badge z kolorowym wskaźnikiem statusu zadania:
 - `scheduled` 🔵 - zaplanowane
 - `pending` 🟡 - oczekujące
+- `waiting_for_printer_ready` 🟠 - oczekuje na potwierdzenie gotowości drukarki
+- `delayed` 🟠 - opóźnione
 - `printing` 🟣 - drukuje
 - `completed` 🟢 - ukończone
 - `failed` 🔴 - nieudane
@@ -1111,13 +1180,14 @@ Aplikacja używa React Router v6 z następującymi trasami:
 
 | Ścieżka | Komponent | Dostęp | Opis |
 |---------|-----------|--------|------|
-| `/` | HomePage | Publiczny | Strona powitalna |
+| `/` | HomePage | Publiczny | Strona główna, status drukarki na żywo, lampka i przycisk połączenia |
 | `/login` | LoginPage | Publiczny | Logowanie |
 | `/register` | RegisterPage | Publiczny | Rejestracja |
 | `/verify-email` | VerifyEmailPage | Publiczny | Weryfikacja email |
 | `/verify-email-info` | VerifyEmailInfoPage | Publiczny | Informacja o weryfikacji email |
 | `/dashboard` | DashboardPage | Chroniony | Dashboard użytkownika |
-| `/upload` | UploadPage | Chroniony | Upload plików |
+| `/upload` | UploadPage | Chroniony | Upload plików i planowanie druku |
+| `/print` | PrintControlPage | Chroniony | Kontrola druku na żywo, podgląd kamery, temperatury i potwierdzanie gotowości |
 | `/profile` | ProfilePage | Chroniony | Profil użytkownika |
 | `/admin` | AdminDashboard | Admin | Panel administratora |
 
@@ -1153,21 +1223,33 @@ interface AppState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  
+  accessToken: string | null;
+
   // Printer
   printerStatus: PrinterStatus | null;
+  printerStatusLoaded: boolean;
   metrics: Metrics | null;
   currentJob: Job | null;
-  
+
+  // Theme & Language
+  theme: 'light' | 'dark';
+  language: 'pl' | 'en';
+
   // Actions
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
+  restoreSession: () => Promise<boolean>;
   fetchCurrentUser: () => Promise<void>;
   fetchPrinterStatus: () => Promise<void>;
+  togglePrinterLight: (enabled?: boolean) => Promise<boolean>;
+  connectPrinter: () => Promise<PrinterConnectResponse>;
   fetchMetrics: () => Promise<void>;
   fetchCurrentJob: () => Promise<void>;
   setUser: (user: User | null) => void;
+  setTheme: (theme: 'light' | 'dark') => void;
+  toggleTheme: () => void;
+  setLanguage: (language: 'pl' | 'en') => void;
 }
 ```
 
