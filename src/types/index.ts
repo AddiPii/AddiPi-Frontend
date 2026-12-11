@@ -64,7 +64,10 @@ export interface Job {
 
 export interface PrinterStatus {
   deviceId: string;
-  printerState: 'Operational' | 'idle' | 'printing' | 'offline';
+  printerState: 'Operational' | 'Printing' | 'Connecting' | 'Offline' | 'Error' | 'idle' | 'printing' | 'offline' | string;
+  isConnected?: boolean;
+  isConnecting?: boolean;
+  connectionState?: string;
   progress?: number;
   isPrinting?: boolean;
   lightOn?: boolean;
@@ -82,6 +85,15 @@ export interface PrinterLightResponse {
   status?: string;
   lightOn: boolean;
   gpioAvailable?: boolean;
+}
+
+export interface PrinterConnectResponse {
+  deviceId: string;
+  status: 'connected' | 'connecting' | 'failed' | 'no_ports' | string;
+  isConnected: boolean;
+  isConnecting?: boolean;
+  connectionState?: string;
+  printerState?: string;
 }
 
 export interface Metrics {
