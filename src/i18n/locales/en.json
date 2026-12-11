@@ -20,6 +20,7 @@
     "status": {
       "printing": "Printing",
       "ready": "Ready",
+      "connecting": "Connecting...",
       "offline": "Offline"
     },
     "currentPrint": "Current Print",
@@ -327,5 +328,15 @@
     "turnedOn": "Light turned on",
     "turnedOff": "Light turned off",
     "error": "Failed to toggle light"
+  },
+  "printerConnect": {
+    "connect": "Connect printer",
+    "connecting": "Connecting...",
+    "tooltip": "Force OctoPrint connection to the printer",
+    "connected": "Connected to printer",
+    "connectingInProgress": "Initiated printer connection in OctoPrint...",
+    "failed": "Failed to connect to printer. Make sure the printer is powered on and connected via USB.",
+    "agentUnreachable": "No response from Raspberry Pi. Check device connection.",
+    "loginRequired": "Log in to connect the printer"
   }
 }

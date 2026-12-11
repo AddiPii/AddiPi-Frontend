@@ -20,6 +20,7 @@
     "status": {
       "printing": "Drukuje",
       "ready": "Gotowa",
+      "connecting": "Łączenie...",
       "offline": "Offline"
     },
     "currentPrint": "Aktualny druk",
@@ -327,5 +328,15 @@
     "turnedOn": "Lampka została włączona",
     "turnedOff": "Lampka została wyłączona",
     "error": "Nie udało się przełączyć lampki"
+  },
+  "printerConnect": {
+    "connect": "Połącz drukarkę",
+    "connecting": "Łączenie...",
+    "tooltip": "Wymuś połączenie OctoPrint z drukarką",
+    "connected": "Połączono z drukarką",
+    "connectingInProgress": "Rozpoczęto łączenie z drukarką w OctoPrint...",
+    "failed": "Nie udało się połączyć z drukarką. Sprawdź czy drukarka jest włączona i podłączona przez USB.",
+    "agentUnreachable": "Brak odpowiedzi z Raspberry Pi. Sprawdź połączenie urządzenia.",
+    "loginRequired": "Zaloguj się, aby połączyć drukarkę"
   }
 }
