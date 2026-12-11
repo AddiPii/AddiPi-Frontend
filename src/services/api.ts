@@ -1,6 +1,6 @@
 import axios, { AxiosError, AxiosInstance, type AxiosRequestConfig } from 'axios';
 import type { 
-  User, Job, PrinterStatus, Metrics, UserStats, 
+  User, Job, PrinterStatus, PrinterConnectResponse, Metrics, UserStats, 
   FileUploadResponse, AuthResponse, LoginCredentials, RegisterData 
 } from '../types';
 
@@ -198,6 +198,13 @@ class ApiClient {
     return this.printerClient.post<{ deviceId: string; lightOn: boolean; gpioAvailable?: boolean }>(
       '/printer/light',
       body
+    );
+  }
+
+  async connectPrinter(deviceId?: string) {
+    return this.printerClient.post<PrinterConnectResponse>(
+      '/printer/connect',
+      deviceId ? { deviceId } : {}
     );
   }
 
