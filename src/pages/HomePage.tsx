@@ -8,6 +8,7 @@ import type { Job } from '../types';
 import { formatDateSafe, formatDateTimeSafe } from '../utils/formatters';
 import StallAlertBanner from '../components/StallAlertBanner';
 import LightToggleButton from '../components/LightToggleButton';
+import PrinterConnectButton from '../components/PrinterConnectButton';
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -58,10 +59,15 @@ export default function HomePage() {
     return () => clearInterval(interval);
   }, [fetchCurrentJob]);
 
-  const getStatusIndicator = (state?: string, isPrinting?: boolean) => {
+  const getStatusIndicator = (state?: string, isPrinting?: boolean, isConnecting?: boolean) => {
     if (isPrinting) return { color: 'bg-primary', pulse: true, text: t('home.status.printing') };
+    if (isConnecting || state === 'Connecting') {
+      return { color: 'bg-amber-500', pulse: true, text: t('home.status.connecting') };
+    }
     switch (state) {
-      case 'Operational': return { color: 'bg-primary', pulse: false, text: t('home.status.ready') };
+      case 'Operational':
+      case 'Ready':
+        return { color: 'bg-primary', pulse: false, text: t('home.status.ready') };
       case 'Printing': return { color: 'bg-primary', pulse: true, text: t('home.status.printing') };
       case 'Offline': return { color: 'bg-muted-foreground', pulse: false, text: t('home.status.offline') };
       default: return { color: 'bg-muted-foreground', pulse: false, text: t('home.status.offline') };
@@ -101,7 +107,11 @@ export default function HomePage() {
     ? [currentJob, ...upcomingJobs.filter((job) => job.id !== currentJob.id)]
     : upcomingJobs;
 
-  const statusIndicator = getStatusIndicator(printerStatus?.printerState, printerStatus?.isPrinting);
+  const statusIndicator = getStatusIndicator(
+    printerStatus?.printerState,
+    printerStatus?.isPrinting,
+    printerStatus?.isConnecting
+  );
   const isCurrentJobPrinting = currentJob?.status === 'printing';
 
   return (
@@ -119,6 +129,7 @@ export default function HomePage() {
                 <span className="text-sm font-medium text-foreground">{statusIndicator.text}</span>
               </div>
               <LightToggleButton compact />
+              <PrinterConnectButton compact />
             </div>
             
             <h1 className="text-4xl lg:text-5xl font-bold text-foreground tracking-tight text-balance">

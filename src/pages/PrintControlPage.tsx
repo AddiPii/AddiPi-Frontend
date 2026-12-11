@@ -10,6 +10,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import StallAlertBanner from '../components/StallAlertBanner';
 import LightToggleButton from '../components/LightToggleButton';
+import PrinterConnectButton from '../components/PrinterConnectButton';
 
 interface ApiError {
   response?: {
@@ -243,6 +244,7 @@ export default function PrintControlPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <PrinterConnectButton />
               <LightToggleButton />
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                 cameraUrl && !cameraError ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
@@ -454,6 +456,7 @@ export default function PrintControlPage() {
                 <h3 className="font-semibold text-foreground">{t('printControl.cameraPreview')}</h3>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <PrinterConnectButton />
                 <LightToggleButton />
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                   cameraUrl ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
@@ -514,6 +517,8 @@ export default function PrintControlPage() {
                   </span>
                 </div>
               </div>
+
+              <PrinterConnectButton fullWidth />
 
               {hasControlAccess ? (
                 <div className="space-y-3 pt-2">
