@@ -13,6 +13,7 @@ interface AppState {
   // Printer
   printerStatus: PrinterStatus | null;
   printerStatusLoaded: boolean;
+  agentReachable: boolean;
   metrics: Metrics | null;
   currentJob: Job | null;
   
@@ -53,6 +54,7 @@ export const useStore = create<AppState>()(
       accessToken: null,
       printerStatus: null,
       printerStatusLoaded: false,
+      agentReachable: false,
       metrics: null,
       currentJob: null,
       theme: 'dark',
@@ -114,10 +116,10 @@ export const useStore = create<AppState>()(
       fetchPrinterStatus: async () => {
         try {
           const { data } = await api.getPrinterStatus();
-          set({ printerStatus: data, printerStatusLoaded: true });
+          set({ printerStatus: data, printerStatusLoaded: true, agentReachable: true });
         } catch (error) {
           console.error('Failed to fetch printer status:', error);
-          set({ printerStatusLoaded: true });
+          set({ printerStatusLoaded: true, agentReachable: false });
         }
       },
 
@@ -125,7 +127,7 @@ export const useStore = create<AppState>()(
         const { data } = await api.setPrinterLight(enabled);
         const current = get().printerStatus;
         if (current) {
-          set({ printerStatus: { ...current, lightOn: Boolean(data.lightOn) } });
+          set({ printerStatus: { ...current, lightOn: Boolean(data.lightOn) }, agentReachable: true });
         } else {
           set({
             printerStatus: {
@@ -133,46 +135,54 @@ export const useStore = create<AppState>()(
               printerState: 'Operational',
               lightOn: Boolean(data.lightOn),
             },
+            agentReachable: true,
           });
         }
         return Boolean(data.lightOn);
       },
 
       connectPrinter: async () => {
-        const { data } = await api.connectPrinter();
-        const current = get().printerStatus;
-        const nextPrinterState =
-          data.printerState ||
-          (data.isConnected ? 'Operational' : data.isConnecting ? 'Connecting' : 'Offline');
+        try {
+          const { data } = await api.connectPrinter();
+          const current = get().printerStatus;
+          const nextPrinterState =
+            data.printerState ||
+            (data.isConnected ? 'Operational' : data.isConnecting ? 'Connecting' : 'Offline');
 
-        if (current) {
-          set({
-            printerStatus: {
-              ...current,
-              isConnected: Boolean(data.isConnected),
-              isConnecting: Boolean(data.isConnecting),
-              connectionState: data.connectionState ?? current.connectionState,
-              printerState: nextPrinterState,
-            },
-            printerStatusLoaded: true,
-          });
-        } else {
-          set({
-            printerStatus: {
-              deviceId: data.deviceId || 'raspberry-pi-mkt-01',
-              printerState: nextPrinterState,
-              isConnected: Boolean(data.isConnected),
-              isConnecting: Boolean(data.isConnecting),
-              connectionState: data.connectionState,
-            },
-            printerStatusLoaded: true,
-          });
-        }
+          if (current) {
+            set({
+              printerStatus: {
+                ...current,
+                isConnected: Boolean(data.isConnected),
+                isConnecting: Boolean(data.isConnecting),
+                connectionState: data.connectionState ?? current.connectionState,
+                printerState: nextPrinterState,
+              },
+              printerStatusLoaded: true,
+              agentReachable: true,
+            });
+          } else {
+            set({
+              printerStatus: {
+                deviceId: data.deviceId || 'raspberry-pi-mkt-01',
+                printerState: nextPrinterState,
+                isConnected: Boolean(data.isConnected),
+                isConnecting: Boolean(data.isConnecting),
+                connectionState: data.connectionState,
+              },
+              printerStatusLoaded: true,
+              agentReachable: true,
+            });
+          }
 
-        if (data.isConnected) {
-          get().fetchPrinterStatus();
+          if (data.isConnected) {
+            get().fetchPrinterStatus();
+          }
+          return data;
+        } catch (error) {
+          set({ agentReachable: false });
+          throw error;
         }
-        return data;
       },
 
       fetchMetrics: async () => {
