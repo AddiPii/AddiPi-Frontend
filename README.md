@@ -374,7 +374,7 @@ Remote GPIO camera preview LED light switch:
 
 #### PrinterConnectButton.tsx
 Contextual OctoPrint ↔ printer connection trigger:
-- Rendered **only** when printer status is loaded and the printer is not currently connected (`!isPrinterConnected(printerStatus)`)
+- Rendered **only** when the Raspberry Pi agent responded (`agentReachable && printerStatus !== null`) and reported that OctoPrint is disconnected from the printer (`!isPrinterConnected(printerStatus)`) — stays hidden during cloud/IoT Hub outages
 - Calls `POST /printer/connect` with loading feedback and localized toast notifications (PL/EN), automatically hiding once connected
 
 #### StallAlertBanner.tsx
@@ -478,6 +478,7 @@ interface AppState {
   // Printer
   printerStatus: PrinterStatus | null;
   printerStatusLoaded: boolean;
+  agentReachable: boolean;
   metrics: Metrics | null;
   currentJob: Job | null;
 
@@ -1124,7 +1125,7 @@ Przełącznik oświetlenia LED podglądu kamery (GPIO):
 
 #### PrinterConnectButton.tsx
 Kontekstowy przycisk połączenia OctoPrint ↔ drukarka:
-- Renderowany **wyłącznie** po pobraniu statusu, gdy drukarka nie jest aktualnie połączona (`!isPrinterConnected(printerStatus)`)
+- Renderowany **wyłącznie** wtedy, gdy agent Raspberry Pi odpowiedział (`agentReachable && printerStatus !== null`) i faktycznie zgłosił brak połączenia z drukarką w OctoPrincie (`!isPrinterConnected(printerStatus)`) — pozostaje ukryty przy braku łączności z chmurą / IoT Hub
 - Wywołuje `POST /printer/connect` ze stanem ładowania i przetłumaczonymi powiadomieniami toast (PL/EN), automatycznie znikając po uzyskaniu połączenia
 
 #### StallAlertBanner.tsx
@@ -1228,6 +1229,7 @@ interface AppState {
   // Printer
   printerStatus: PrinterStatus | null;
   printerStatusLoaded: boolean;
+  agentReachable: boolean;
   metrics: Metrics | null;
   currentJob: Job | null;
 
