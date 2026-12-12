@@ -37,10 +37,21 @@ export default function PrinterConnectButton({
 }: PrinterConnectButtonProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { isAuthenticated, printerStatus, printerStatusLoaded, connectPrinter } = useStore();
+  const {
+    isAuthenticated,
+    printerStatus,
+    printerStatusLoaded,
+    agentReachable,
+    connectPrinter,
+  } = useStore();
   const [loading, setLoading] = useState(false);
 
-  if (!printerStatusLoaded || isPrinterConnected(printerStatus)) {
+  if (
+    !printerStatusLoaded ||
+    !agentReachable ||
+    !printerStatus ||
+    isPrinterConnected(printerStatus)
+  ) {
     return null;
   }
 
