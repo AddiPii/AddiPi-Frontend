@@ -7,7 +7,6 @@ import { api } from '../services/api';
 import type { Job } from '../types';
 import { formatDateSafe, formatDateTimeSafe } from '../utils/formatters';
 import StallAlertBanner from '../components/StallAlertBanner';
-import LightToggleButton from '../components/LightToggleButton';
 import PrinterConnectButton from '../components/PrinterConnectButton';
 
 export default function HomePage() {
@@ -128,7 +127,6 @@ export default function HomePage() {
                 <div className={`w-2 h-2 rounded-full ${statusIndicator.color} ${statusIndicator.pulse ? 'animate-pulse' : ''}`} />
                 <span className="text-sm font-medium text-foreground">{statusIndicator.text}</span>
               </div>
-              <LightToggleButton compact />
               <PrinterConnectButton compact />
             </div>
             
