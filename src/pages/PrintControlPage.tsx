@@ -5,7 +5,7 @@ import { api } from '../services/api';
 import { useStore } from '../store/useStore';
 import type { Job } from '../types';
 import toast from 'react-hot-toast';
-import { formatDateTimeSafe, formatDuration } from '../utils/formatters';
+import { formatDateTimeSafe, formatDuration, normalizeDateString } from '../utils/formatters';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import StallAlertBanner from '../components/StallAlertBanner';
@@ -79,19 +79,23 @@ export default function PrintControlPage() {
         setDisplayJob(latestCurrentJob);
       } else {
         const waitingCandidates = await Promise.allSettled([
-          api.getUserJobs({ status: 'waiting_for_print', limit: 1, sort: '-scheduledAt' }),
-          api.getUserJobs({ status: 'waiting_for_printer_ready', limit: 1, sort: '-scheduledAt' }),
+          api.getUserJobs({ status: 'waiting_for_print', limit: 1, sort: 'created' }),
+          api.getUserJobs({ status: 'waiting_for_printer_ready', limit: 1, sort: 'created' }),
         ]);
 
         const waitingJobs = waitingCandidates
           .filter((result): result is PromiseFulfilledResult<any> => result.status === 'fulfilled')
           .flatMap(result => result.value.data.jobs)
-          .sort((a, b) => new Date(b.scheduledAt ?? b.createdAt).getTime() - new Date(a.scheduledAt ?? a.createdAt).getTime());
+          .sort(
+            (a, b) =>
+              new Date(normalizeDateString(b.waitingStartedAt ?? b.scheduledAt ?? b.createdAt)).getTime() -
+              new Date(normalizeDateString(a.waitingStartedAt ?? a.scheduledAt ?? a.createdAt)).getTime()
+          );
 
         if (waitingJobs.length > 0) {
           setDisplayJob(waitingJobs[0]);
         } else {
-          const { data } = await api.getUserJobs({ limit: 1, sort: '-scheduledAt' });
+          const { data } = await api.getUserJobs({ limit: 1, sort: 'created' });
           if (data.jobs.length > 0) {
             setDisplayJob(data.jobs[0]);
           } else {
