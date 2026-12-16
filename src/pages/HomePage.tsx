@@ -283,7 +283,7 @@ export default function HomePage() {
         <StatCard
           icon={Clock}
           label={t('home.stats.queued')}
-          value={(metrics?.metrics.queued || 0) + (metrics?.metrics.printing || 0)}
+          value={metrics?.metrics.queued || 0}
           color="yellow"
         />
         <StatCard
