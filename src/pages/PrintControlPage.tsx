@@ -48,14 +48,12 @@ export default function PrintControlPage() {
 
   useEffect(() => {
     loadJobData();
-    try{
-      fetch('https://addipi-video-service.vercel.app/camera-url')
-        .then(res => res.json())
-        .then(data => setCameraUrl(`${data.url}/webcam/?action=stream`))
-    }
-    catch{
-      setCameraUrl('')
-    }
+    fetch('https://addipi-video-service.vercel.app/camera-url')
+      .then(res => res.json())
+      .then(data => setCameraUrl(`${data.url}/webcam/?action=stream`))
+      .catch(() => {
+        setCameraUrl('');
+      });
     
     const interval = setInterval(() => {
       loadJobData();
