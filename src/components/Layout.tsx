@@ -176,8 +176,10 @@ export default function Layout() {
 
       {/* Overlay */}
       {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-20 bg-background/80 backdrop-blur-sm mt-16"
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="fixed inset-x-0 top-16 bottom-0 z-20 w-full h-[calc(100%-4rem)] bg-background/80 backdrop-blur-sm border-0 p-0 cursor-default"
           onClick={() => setSidebarOpen(false)}
         />
       )}
