@@ -6,6 +6,8 @@ import { useStore } from '../store/useStore';
 import { api } from '../services/api';
 import type { Job } from '../types';
 import { formatDateSafe, formatDateTimeSafe } from '../utils/formatters';
+import StallAlertBanner from '../components/StallAlertBanner';
+import PrinterConnectButton from '../components/PrinterConnectButton';
 
 export default function HomePage() {
   const { t } = useTranslation();
@@ -56,10 +58,15 @@ export default function HomePage() {
     return () => clearInterval(interval);
   }, [fetchCurrentJob]);
 
-  const getStatusIndicator = (state?: string, isPrinting?: boolean) => {
+  const getStatusIndicator = (state?: string, isPrinting?: boolean, isConnecting?: boolean) => {
     if (isPrinting) return { color: 'bg-primary', pulse: true, text: t('home.status.printing') };
+    if (isConnecting || state === 'Connecting') {
+      return { color: 'bg-amber-500', pulse: true, text: t('home.status.connecting') };
+    }
     switch (state) {
-      case 'Operational': return { color: 'bg-primary', pulse: false, text: t('home.status.ready') };
+      case 'Operational':
+      case 'Ready':
+        return { color: 'bg-primary', pulse: false, text: t('home.status.ready') };
       case 'Printing': return { color: 'bg-primary', pulse: true, text: t('home.status.printing') };
       case 'Offline': return { color: 'bg-muted-foreground', pulse: false, text: t('home.status.offline') };
       default: return { color: 'bg-muted-foreground', pulse: false, text: t('home.status.offline') };
@@ -99,7 +106,11 @@ export default function HomePage() {
     ? [currentJob, ...upcomingJobs.filter((job) => job.id !== currentJob.id)]
     : upcomingJobs;
 
-  const statusIndicator = getStatusIndicator(printerStatus?.printerState, printerStatus?.isPrinting);
+  const statusIndicator = getStatusIndicator(
+    printerStatus?.printerState,
+    printerStatus?.isPrinting,
+    printerStatus?.isConnecting
+  );
   const isCurrentJobPrinting = currentJob?.status === 'printing';
 
   return (
@@ -111,11 +122,12 @@ export default function HomePage() {
         
         <div className="relative flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary border border-border">
                 <div className={`w-2 h-2 rounded-full ${statusIndicator.color} ${statusIndicator.pulse ? 'animate-pulse' : ''}`} />
                 <span className="text-sm font-medium text-foreground">{statusIndicator.text}</span>
               </div>
+              <PrinterConnectButton compact />
             </div>
             
             <h1 className="text-4xl lg:text-5xl font-bold text-foreground tracking-tight text-balance">
@@ -222,6 +234,8 @@ export default function HomePage() {
                   <span>{t('home.timeRemaining')}: {Math.round(currentJob.printTimeLeft / 60)} {t('home.min')}</span>
                 </div>
               )}
+
+              <StallAlertBanner job={currentJob} compact />
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -269,7 +283,7 @@ export default function HomePage() {
         <StatCard
           icon={Clock}
           label={t('home.stats.queued')}
-          value={(metrics?.metrics.queued || 0) + (metrics?.metrics.printing || 0)}
+          value={metrics?.metrics.queued || 0}
           color="yellow"
         />
         <StatCard

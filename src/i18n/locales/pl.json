@@ -20,6 +20,7 @@
     "status": {
       "printing": "Drukuje",
       "ready": "Gotowa",
+      "connecting": "Łączenie...",
       "offline": "Offline"
     },
     "currentPrint": "Aktualny druk",
@@ -303,5 +304,39 @@
     "confirmReadyError": "Nie udało się potwierdzić gotowości drukarki.",
     "waitingSince": "Oczekuje od",
     "delayedAt": "Opóźniono dnia"
+  },
+  "stallAlert": {
+    "badge": "Wymaga uwagi",
+    "title": "Wykryto zatrzymanie postępu druku",
+    "stalledFor": "Brak zmiany postępu od ok. {{minutes}} min",
+    "nozzle": "Dysza",
+    "bed": "Stół",
+    "reasons": {
+      "nozzle_cooled_bed_hot": "Prawdopodobnie koniec filamentu lub pauza na ekranie LCD drukarki (dysza wystygła, a stół nadal grzeje). Sprawdź filament i panel drukarki.",
+      "printer_idle_job_still_printing": "Drukarka zakończyła pracę (stan gotowości), ale zadanie nie zostało zamknięte. Sprawdź wydruk na stole.",
+      "printer_paused": "Wydruk jest wstrzymany w OctoPrincie. Sprawdź drukarkę lub panel OctoPrint, aby go wznowić.",
+      "printer_error_or_offline": "OctoPrint zgłasza błąd lub brak połączenia z drukarką. Sprawdź zasilanie i przewód USB drukarki.",
+      "agent_unreachable": "Utracono połączenie z agentem na Raspberry Pi — brak aktualizacji postępu i odpowiedzi z urządzenia.",
+      "progress_stalled": "Postęp wydruku nie zmienił się od ponad 15 minut mimo aktywnego stanu drukowania. Sprawdź podgląd kamery lub drukarkę."
+    }
+  },
+  "lightControl": {
+    "on": "Lampka: WŁ.",
+    "off": "Lampka: WYŁ.",
+    "turnOn": "Kliknij, aby włączyć lampkę podglądu",
+    "turnOff": "Kliknij, aby wyłączyć lampkę podglądu",
+    "turnedOn": "Lampka została włączona",
+    "turnedOff": "Lampka została wyłączona",
+    "error": "Nie udało się przełączyć lampki"
+  },
+  "printerConnect": {
+    "connect": "Połącz drukarkę",
+    "connecting": "Łączenie...",
+    "tooltip": "Wymuś połączenie OctoPrint z drukarką",
+    "connected": "Połączono z drukarką",
+    "connectingInProgress": "Rozpoczęto łączenie z drukarką w OctoPrint...",
+    "failed": "Nie udało się połączyć z drukarką. Sprawdź czy drukarka jest włączona i podłączona przez USB.",
+    "agentUnreachable": "Brak odpowiedzi z Raspberry Pi. Sprawdź połączenie urządzenia.",
+    "loginRequired": "Zaloguj się, aby połączyć drukarkę"
   }
 }

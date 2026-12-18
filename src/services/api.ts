@@ -1,6 +1,6 @@
 import axios, { AxiosError, AxiosInstance, type AxiosRequestConfig } from 'axios';
 import type { 
-  User, Job, PrinterStatus, Metrics, UserStats, 
+  User, Job, PrinterStatus, PrinterConnectResponse, Metrics, UserStats, 
   FileUploadResponse, AuthResponse, LoginCredentials, RegisterData 
 } from '../types';
 
@@ -189,6 +189,23 @@ class ApiClient {
     return this.printerClient.get<PrinterStatus>('/printer/status', {
       params: { deviceId }
     });
+  }
+
+  async setPrinterLight(enabled?: boolean, deviceId?: string) {
+    const body = typeof enabled === 'boolean'
+      ? { enabled, deviceId }
+      : { action: 'toggle', deviceId };
+    return this.printerClient.post<{ deviceId: string; lightOn: boolean; gpioAvailable?: boolean }>(
+      '/printer/light',
+      body
+    );
+  }
+
+  async connectPrinter(deviceId?: string) {
+    return this.printerClient.post<PrinterConnectResponse>(
+      '/printer/connect',
+      deviceId ? { deviceId } : {}
+    );
   }
 
   async getMetrics() {

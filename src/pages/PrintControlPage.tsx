@@ -5,9 +5,12 @@ import { api } from '../services/api';
 import { useStore } from '../store/useStore';
 import type { Job } from '../types';
 import toast from 'react-hot-toast';
-import { formatDateTimeSafe, formatDuration } from '../utils/formatters';
+import { formatDateTimeSafe, formatDuration, normalizeDateString } from '../utils/formatters';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import StallAlertBanner from '../components/StallAlertBanner';
+import LightToggleButton from '../components/LightToggleButton';
+import PrinterConnectButton from '../components/PrinterConnectButton';
 
 interface ApiError {
   response?: {
@@ -74,19 +77,23 @@ export default function PrintControlPage() {
         setDisplayJob(latestCurrentJob);
       } else {
         const waitingCandidates = await Promise.allSettled([
-          api.getUserJobs({ status: 'waiting_for_print', limit: 1, sort: '-scheduledAt' }),
-          api.getUserJobs({ status: 'waiting_for_printer_ready', limit: 1, sort: '-scheduledAt' }),
+          api.getUserJobs({ status: 'waiting_for_print', limit: 1, sort: 'created' }),
+          api.getUserJobs({ status: 'waiting_for_printer_ready', limit: 1, sort: 'created' }),
         ]);
 
         const waitingJobs = waitingCandidates
           .filter((result): result is PromiseFulfilledResult<any> => result.status === 'fulfilled')
           .flatMap(result => result.value.data.jobs)
-          .sort((a, b) => new Date(b.scheduledAt ?? b.createdAt).getTime() - new Date(a.scheduledAt ?? a.createdAt).getTime());
+          .sort(
+            (a, b) =>
+              new Date(normalizeDateString(b.waitingStartedAt ?? b.scheduledAt ?? b.createdAt)).getTime() -
+              new Date(normalizeDateString(a.waitingStartedAt ?? a.scheduledAt ?? a.createdAt)).getTime()
+          );
 
         if (waitingJobs.length > 0) {
           setDisplayJob(waitingJobs[0]);
         } else {
-          const { data } = await api.getUserJobs({ limit: 1, sort: '-scheduledAt' });
+          const { data } = await api.getUserJobs({ limit: 1, sort: 'created' });
           if (data.jobs.length > 0) {
             setDisplayJob(data.jobs[0]);
           } else {
@@ -238,11 +245,15 @@ export default function PrintControlPage() {
                 <p className="text-sm text-muted-foreground">{t('printControl.realTimeImage')}</p>
               </div>
             </div>
-            <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-              cameraUrl && !cameraError ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
-            }`}>
-              {cameraUrl && !cameraError ? t('printControl.online') : t('printControl.offline')}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <PrinterConnectButton />
+              <LightToggleButton />
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                cameraUrl && !cameraError ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
+              }`}>
+                {cameraUrl && !cameraError ? t('printControl.online') : t('printControl.offline')}
+              </span>
+            </div>
           </div>
           
           <div className="p-6">
@@ -380,11 +391,20 @@ export default function PrintControlPage() {
                 <div className="flex-1 min-w-0">
                   <h2 className="text-xl font-bold text-foreground truncate">{displayJob.originalFileName}</h2>
                   <p className="text-sm text-muted-foreground mt-1">{displayJob.userEmail}</p>
-                  <span className={`inline-flex mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusStyle(displayJob.status)}`}>
-                    {statusLabels[displayJob.status] || displayJob.status}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusStyle(displayJob.status)}`}>
+                      {statusLabels[displayJob.status] || displayJob.status}
+                    </span>
+                    {displayJob.status === 'printing' && displayJob.isStalled && (
+                      <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border bg-amber-500/15 text-amber-500 border-amber-500/30">
+                        {t('stallAlert.badge')}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
+
+              <StallAlertBanner job={displayJob} />
 
               {/* Progress Section */}
               {isCurrentlyPrinting && displayJob.progress !== undefined && (
@@ -437,11 +457,15 @@ export default function PrintControlPage() {
                 </div>
                 <h3 className="font-semibold text-foreground">{t('printControl.cameraPreview')}</h3>
               </div>
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                cameraUrl ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
-              }`}>
-                {cameraUrl ? t('printControl.online') : t('printControl.offline')}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <PrinterConnectButton />
+                <LightToggleButton />
+                <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                  cameraUrl ? 'bg-primary/10 text-primary border-primary/20' : 'bg-muted text-muted-foreground border-border'
+                }`}>
+                  {cameraUrl ? t('printControl.online') : t('printControl.offline')}
+                </span>
+              </div>
             </div>
             <div className="aspect-video bg-secondary flex items-center justify-center">
               {cameraUrl && !cameraError ? (
@@ -495,6 +519,8 @@ export default function PrintControlPage() {
                   </span>
                 </div>
               </div>
+
+              <PrinterConnectButton fullWidth />
 
               {hasControlAccess ? (
                 <div className="space-y-3 pt-2">

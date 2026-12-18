@@ -368,9 +368,19 @@ export default function AdminDashboard() {
                         {job.userEmail}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusStyle(job.status)}`}>
-                          {statusLabels[job.status] || job.status}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusStyle(job.status)}`}>
+                            {statusLabels[job.status] || job.status}
+                          </span>
+                          {job.status === 'printing' && job.isStalled && (
+                            <span
+                              className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium border bg-amber-500/15 text-amber-500 border-amber-500/30"
+                              title={t(`stallAlert.reasons.${job.stallReason || 'progress_stalled'}`)}
+                            >
+                              {t('stallAlert.badge')}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {job.progress !== undefined ? (
