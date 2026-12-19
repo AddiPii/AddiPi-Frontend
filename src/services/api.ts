@@ -37,6 +37,21 @@ class ApiClient {
   private userClient: AxiosInstance;
   private printerClient: AxiosInstance;
   private filesClient: AxiosInstance;
+  private refreshPromise: Promise<string> | null = null;
+
+  private getRefreshedAccessToken(): Promise<string> {
+    if (!this.refreshPromise) {
+      this.refreshPromise = this.refreshSession()
+        .then(({ data }) => {
+          authHandlers.setAccessToken(data.accessToken);
+          return data.accessToken;
+        })
+        .finally(() => {
+          this.refreshPromise = null;
+        });
+    }
+    return this.refreshPromise;
+  }
 
   constructor() {
     this.authClient = axios.create({ baseURL: AUTH_URL, withCredentials: true });
@@ -59,12 +74,11 @@ class ApiClient {
           if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
             originalRequest._retry = true;
             try {
-              const { data } = await this.refreshSession();
-              authHandlers.setAccessToken(data.accessToken);
+              const accessToken = await this.getRefreshedAccessToken();
 
               originalRequest.headers = originalRequest.headers ?? {};
-              originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
-              return axios.request(originalRequest);
+              originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+              return client.request(originalRequest);
             } catch {
               authHandlers.clearAuth();
             }
