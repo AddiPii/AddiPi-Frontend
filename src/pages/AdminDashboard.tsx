@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Users, FileText, Trash2, RefreshCw, Shield, UserX, Square, ChevronDown, BadgeCheck } from 'lucide-react';
 import { api } from '../services/api';
 import type { User, Job } from '../types';
 import toast from 'react-hot-toast';
 import { formatDateTimeSafe } from '../utils/formatters';
+import Pagination from '../components/Pagination';
+
+const PAGE_SIZE = 20;
 
 interface ApiError {
   response?: {
@@ -18,48 +21,94 @@ export default function AdminDashboard() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'users' | 'jobs'>('users');
   const [users, setUsers] = useState<User[]>([]);
+  const [usersPage, setUsersPage] = useState(1);
+  const [usersTotal, setUsersTotal] = useState(0);
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [jobsPage, setJobsPage] = useState(1);
+  const [jobsTotal, setJobsTotal] = useState(0);
+  const [allJobsTotal, setAllJobsTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [jobStatus, setJobStatus] = useState('all');
 
-  useEffect(() => {
-    if (activeTab === 'users') {
-      loadUsers();
-    } else {
-      loadJobs();
-    }
-  }, [activeTab, jobStatus]);
-
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async (page: number) => {
     try {
-      const { data } = await api.getAllUsers({ limit: 100 });
+      const { data } = await api.getAllUsers({
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+      });
       const usersList = Array.isArray((data as { users?: User[] })?.users)
         ? (data as { users: User[] }).users
         : Array.isArray(data)
           ? (data as User[])
           : [];
+      const total = typeof data?.total === 'number' ? data.total : usersList.length;
       setUsers(usersList);
+      setUsersTotal(total);
+      if (page > 1 && usersList.length === 0 && total > 0) {
+        setUsersPage(Math.max(1, Math.ceil(total / PAGE_SIZE)));
+      }
     } catch {
       toast.error(t('admin.errorLoadUsers'));
       setUsers([]);
+      setUsersTotal(0);
     }
-  };
+  }, [t]);
 
-  const loadJobs = async () => {
+  const loadAllJobsTotal = useCallback(async () => {
     try {
-      const params = jobStatus !== 'all' ? { status: jobStatus, limit: 100 } : { limit: 100 };
+      const { data } = await api.getAllJobs({ limit: 1, offset: 0 });
+      const jobsList = Array.isArray((data as { jobs?: Job[] })?.jobs)
+        ? (data as { jobs: Job[] }).jobs
+        : Array.isArray(data)
+          ? (data as Job[])
+          : [];
+      const total = typeof data?.total === 'number' ? data.total : jobsList.length;
+      setAllJobsTotal(total);
+    } catch {
+      // Keep previous count if total fetch fails transiently
+    }
+  }, []);
+
+  const loadJobs = useCallback(async (page: number, status: string) => {
+    try {
+      const params = {
+        ...(status !== 'all' ? { status } : {}),
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+      };
       const { data } = await api.getAllJobs(params);
       const jobsList = Array.isArray((data as { jobs?: Job[] })?.jobs)
         ? (data as { jobs: Job[] }).jobs
         : Array.isArray(data)
           ? (data as Job[])
           : [];
+      const total = typeof data?.total === 'number' ? data.total : jobsList.length;
       setJobs(jobsList);
+      setJobsTotal(total);
+      if (status === 'all') {
+        setAllJobsTotal(total);
+      }
+      if (page > 1 && jobsList.length === 0 && total > 0) {
+        setJobsPage(Math.max(1, Math.ceil(total / PAGE_SIZE)));
+      }
     } catch {
       toast.error(t('admin.errorLoadJobs'));
       setJobs([]);
+      setJobsTotal(0);
     }
-  };
+  }, [t]);
+
+  useEffect(() => {
+    loadAllJobsTotal();
+  }, [loadAllJobsTotal]);
+
+  useEffect(() => {
+    if (activeTab === 'users') {
+      loadUsers(usersPage);
+    } else {
+      loadJobs(jobsPage, jobStatus);
+    }
+  }, [activeTab, usersPage, jobsPage, jobStatus, loadUsers, loadJobs]);
 
   const handleToggleRole = async (userId: string, currentRole: 'admin' | 'user') => {
     const newRole = currentRole === 'admin' ? 'user' : 'admin';
@@ -67,7 +116,7 @@ export default function AdminDashboard() {
     try {
       await api.updateUserRole(userId, newRole);
       toast.success(t('admin.roleChanged', { role: newRole }));
-      loadUsers();
+      loadUsers(usersPage);
     } catch (error) {
       const err = error as ApiError;
       toast.error(err.response?.data?.error || t('admin.errorChangeRole'));
@@ -83,7 +132,7 @@ export default function AdminDashboard() {
     try {
       await api.deleteUser(userId);
       toast.success(t('admin.userDeleted'));
-      loadUsers();
+      loadUsers(usersPage);
     } catch (error) {
       const err = error as ApiError;
       toast.error(err.response?.data?.error || t('admin.errorDeleteUser'));
@@ -98,7 +147,7 @@ export default function AdminDashboard() {
     try {
       await api.switchUserVerifyStatus(userId)
       toast.success(t('admin.userVerified'))
-      loadUsers()
+      loadUsers(usersPage)
     } catch (error) {
       const err = error as ApiError;
       toast.error(err.response?.data?.error || t('admin.errorVerifyUser'));
@@ -114,7 +163,7 @@ export default function AdminDashboard() {
     try {
       await api.cancelJob(jobId);
       toast.success(t('admin.jobCancelled'));
-      loadJobs();
+      loadJobs(jobsPage, jobStatus);
     } catch (error) {
       const err = error as ApiError;
       toast.error(err.response?.data?.error || t('admin.errorCancelJob'));
@@ -128,7 +177,7 @@ export default function AdminDashboard() {
     try {
       await api.retryJob(jobId);
       toast.success(t('admin.jobRetried'));
-      loadJobs();
+      loadJobs(jobsPage, jobStatus);
     } catch (error) {
       const err = error as ApiError;
       toast.error(err.response?.data?.error || t('admin.errorRetryJob'));
@@ -144,7 +193,10 @@ export default function AdminDashboard() {
     try {
       await api.deleteJob(jobId);
       toast.success(t('admin.jobDeleted'));
-      loadJobs();
+      loadJobs(jobsPage, jobStatus);
+      if (jobStatus !== 'all') {
+        loadAllJobsTotal();
+      }
     } catch (error) {
       const err = error as ApiError;
       toast.error(err.response?.data?.error || t('admin.errorDeleteJob'));
@@ -201,7 +253,7 @@ export default function AdminDashboard() {
             }`}
           >
             <Users size={18} />
-            {t('admin.users')} ({users.length})
+            {t('admin.users')} ({usersTotal})
           </button>
           <button
             onClick={() => setActiveTab('jobs')}
@@ -212,7 +264,7 @@ export default function AdminDashboard() {
             }`}
           >
             <FileText size={18} />
-            {t('admin.jobs')} ({jobs.length})
+            {t('admin.jobs')} ({allJobsTotal})
           </button>
         </nav>
       </div>
@@ -311,6 +363,13 @@ export default function AdminDashboard() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            page={usersPage}
+            pageSize={PAGE_SIZE}
+            total={usersTotal}
+            onPageChange={setUsersPage}
+            disabled={loading}
+          />
         </div>
       )}
 
@@ -321,7 +380,10 @@ export default function AdminDashboard() {
             <div className="relative">
               <select
                 value={jobStatus}
-                onChange={(e) => setJobStatus(e.target.value)}
+                onChange={(e) => {
+                  setJobStatus(e.target.value);
+                  setJobsPage(1);
+                }}
                 className="appearance-none px-4 py-2 pr-10 bg-secondary border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors cursor-pointer"
               >
                 {Object.entries(statusLabels).map(([value, label]) => (
@@ -439,6 +501,13 @@ export default function AdminDashboard() {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              page={jobsPage}
+              pageSize={PAGE_SIZE}
+              total={jobsTotal}
+              onPageChange={setJobsPage}
+              disabled={loading}
+            />
           </div>
         </div>
       )}
