@@ -338,5 +338,11 @@
     "failed": "Nie udało się połączyć z drukarką. Sprawdź czy drukarka jest włączona i podłączona przez USB.",
     "agentUnreachable": "Brak odpowiedzi z Raspberry Pi. Sprawdź połączenie urządzenia.",
     "loginRequired": "Zaloguj się, aby połączyć drukarkę"
+  },
+  "pagination": {
+    "showing": "Wyświetlono {{from}}–{{to}} z {{total}}",
+    "page": "Strona {{page}} z {{totalPages}}",
+    "previous": "Poprzednia",
+    "next": "Następna"
   }
 }
