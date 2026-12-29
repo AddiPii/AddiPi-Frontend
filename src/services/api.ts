@@ -125,16 +125,16 @@ class ApiClient {
     return this.userClient.patch<User>('/users/me', data);
   }
 
-  async getUserJobs(params?: { limit?: number; status?: string; sort?: string }) {
-    return this.userClient.get<{ jobs: Job[]; count: number }>('/users/me/jobs', { params });
+  async getUserJobs(params?: { limit?: number; offset?: number; status?: string; sort?: string }) {
+    return this.userClient.get<{ jobs: Job[]; count: number; total?: number; limit?: number; offset?: number; hasMore?: boolean }>('/users/me/jobs', { params });
   }
 
   async getUserStats() {
     return this.userClient.get<UserStats>('/users/me/stats');
   }
 
-  async getAllUsers(params?: { sort?: string; limit?: number }) {
-    return this.userClient.get<{ users: User[]; count: number }>('/users', { params });
+  async getAllUsers(params?: { sort?: string; limit?: number; offset?: number }) {
+    return this.userClient.get<{ users: User[]; count: number; total?: number; limit?: number; offset?: number; hasMore?: boolean }>('/users', { params });
   }
 
   async getUserById(userId: string) {
@@ -149,8 +149,8 @@ class ApiClient {
     return this.userClient.delete(`/users/${userId}`);
   }
 
-  async getUserJobsAdmin(userId: string, params?: { sort?: string; limit?: number }) {
-    return this.userClient.get<{ jobs: Job[]; count: number }>(`/users/${userId}/jobs`, { params });
+  async getUserJobsAdmin(userId: string, params?: { sort?: string; limit?: number; offset?: number }) {
+    return this.userClient.get<{ jobs: Job[]; count: number; total?: number; limit?: number; offset?: number; hasMore?: boolean }>(`/users/${userId}/jobs`, { params });
   }
 
   async getUpcomingJobs() {
@@ -173,7 +173,7 @@ class ApiClient {
 
   // Printer
   async getAllJobs(params?: { status?: string; limit?: number; offset?: number }) {
-    return this.printerClient.get<{ jobs: Job[]; count: number; limit: number; offset: number }>(
+    return this.printerClient.get<{ jobs: Job[]; count: number; total?: number; limit: number; offset: number; hasMore?: boolean }>(
       '/printer/jobs',
       { params }
     );
