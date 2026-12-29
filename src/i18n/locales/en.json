@@ -338,5 +338,11 @@
     "failed": "Failed to connect to printer. Make sure the printer is powered on and connected via USB.",
     "agentUnreachable": "No response from Raspberry Pi. Check device connection.",
     "loginRequired": "Log in to connect the printer"
+  },
+  "pagination": {
+    "showing": "Showing {{from}}–{{to}} of {{total}}",
+    "page": "Page {{page}} of {{totalPages}}",
+    "previous": "Previous",
+    "next": "Next"
   }
 }
