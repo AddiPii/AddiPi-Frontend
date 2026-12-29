@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Square, RefreshCw, Calendar, FileText, Eye, ChevronDown, Layers } from 'lucide-react';
 import { api } from '../services/api';
@@ -8,6 +8,9 @@ import type { Job, UserStats } from '../types';
 import toast from 'react-hot-toast';
 import { formatDateSafe, formatDateTimeSafe } from '../utils/formatters';
 import StallAlertBanner from '../components/StallAlertBanner';
+import Pagination from '../components/Pagination';
+
+const PAGE_SIZE = 10;
 
 interface ApiError {
   response?: {
@@ -22,23 +25,35 @@ export default function DashboardPage() {
   const { user, currentJob, fetchCurrentJob } = useStore();
   const navigate = useNavigate();
   const [myJobs, setMyJobs] = useState<Job[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalJobs, setTotalJobs] = useState(0);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
 
-  const loadMyJobs = async () => {
+  const loadMyJobs = useCallback(async () => {
     try {
-      const params = selectedStatus !== 'all' ? { status: selectedStatus, limit: 50 } : { limit: 50 };
+      const params = {
+        ...(selectedStatus !== 'all' ? { status: selectedStatus } : {}),
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+      };
       const { data } = await api.getUserJobs(params);
+      const total = typeof data.total === 'number' ? data.total : data.jobs.length;
       setMyJobs(data.jobs);
+      setTotalJobs(total);
+      if (page > 1 && data.jobs.length === 0 && total > 0) {
+        setPage(Math.max(1, Math.ceil(total / PAGE_SIZE)));
+      }
     } catch (error) {
       console.error('Failed to load jobs:', error);
       setMyJobs([]);
+      setTotalJobs(0);
     }
-  };
+  }, [selectedStatus, page]);
 
-  const loadStats = async () => {
+  const loadStats = useCallback(async () => {
     try {
       const { data } = await api.getUserStats();
       setStats(data);
@@ -46,7 +61,7 @@ export default function DashboardPage() {
       console.error('Failed to load stats:', error);
       setStats(null);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const loadData = async () => {
@@ -70,7 +85,7 @@ export default function DashboardPage() {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [selectedStatus, fetchCurrentJob]);
+  }, [loadMyJobs, loadStats, fetchCurrentJob]);
 
   if (initialLoading) {
     return (
@@ -248,7 +263,10 @@ export default function DashboardPage() {
           <div className="relative">
             <select
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
+              onChange={(e) => {
+                setSelectedStatus(e.target.value);
+                setPage(1);
+              }}
               className="appearance-none px-4 py-2 pr-10 bg-secondary border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors cursor-pointer"
             >
               {Object.entries(statusLabels).map(([value, label]) => (
@@ -346,6 +364,13 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={totalJobs}
+          onPageChange={setPage}
+          disabled={loading}
+        />
       </div>
     </div>
   );
